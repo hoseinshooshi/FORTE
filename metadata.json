@@ -1,0 +1,6 @@
+{
+  "name": "FoRTE Plus",
+  "description": "Parametric wrist-hand orthosis pattern designer and 3D CAD previewer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
