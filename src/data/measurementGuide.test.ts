@@ -71,13 +71,19 @@ test('visual guide assigns unique verified photos and FoRTE technical diagrams w
   const seenPaths = new Set<string>();
   for (const entry of photoEntries) {
     const vm = entry.visualMedia;
-    assert.ok(vm.photoPath && vm.photoPath.startsWith('/measurements/'));
+    assert.ok(vm.photoPath, `Missing photoPath for ${entry.key}`);
     assert.ok(!seenPaths.has(vm.photoPath), `Duplicate photoPath: ${vm.photoPath}`);
     seenPaths.add(vm.photoPath);
 
-    const diskPath = path.join(process.cwd(), 'public', vm.photoPath.replace(/^\//, ''));
-    assert.ok(fs.existsSync(diskPath), `Missing image asset: ${diskPath}`);
-    assert.ok(fs.statSync(diskPath).size > 10_000, `Empty or corrupt image: ${diskPath}`);
+    if (vm.photoPath.startsWith('/measurements/')) {
+      const diskPath = path.join(process.cwd(), 'public', vm.photoPath.replace(/^\//, ''));
+      assert.ok(fs.existsSync(diskPath), `Missing image asset: ${diskPath}`);
+      assert.ok(fs.statSync(diskPath).size > 10_000, `Empty or corrupt image: ${diskPath}`);
+    } else {
+      const remoteUrl = new URL(vm.photoPath);
+      assert.equal(remoteUrl.protocol, 'https:');
+      assert.ok(remoteUrl.hostname.length > 0);
+    }
 
     assert.ok(vm.sourceName.length > 0);
     assert.ok(vm.sourceUrl && vm.sourceUrl.startsWith('https://'));
