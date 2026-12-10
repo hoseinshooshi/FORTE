@@ -767,7 +767,7 @@ export function MeasurementVisualGuide({
 
     if (imageFailed) {
       return (
-        <div className="mvg-photo-fallback" role="img" aria-label={\`${entry.title} photo unavailable\`}>
+        <div className="mvg-photo-fallback" role="img" aria-label={entry.title + ' photo unavailable'}>
           <strong>Reference photo unavailable</strong>
           <span>Use the written FoRTE landmark instructions for this measurement.</span>
         </div>
@@ -778,7 +778,7 @@ export function MeasurementVisualGuide({
       <img
         className="mvg-real-photo"
         src={vm.photoPath}
-        alt={\`${entry.title}: ${vm.caption}\`}
+        alt={entry.title + ': ' + vm.caption}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
@@ -822,7 +822,7 @@ export function MeasurementVisualGuide({
         <button
           type="button"
           className="mvg-canvas-btn"
-          aria-label={\`Enlarge ${entry.title} visual guide\`}
+          aria-label={'Enlarge ' + entry.title + ' visual guide'}
           onClick={() => setEnlarged(true)}
         >
           {renderVisual(false)}
@@ -835,9 +835,20 @@ export function MeasurementVisualGuide({
 
       <p className="mvg-caption">{vm.caption}</p>
       {hasRealPhoto ? (
-        <p className="mvg-photo-note">
-          Real reference photograph · No artificial measuring tape or landmark overlay.
-          Follow the FoRTE reference drawing and the written steps for the exact measurement point.
+        <p
+          className="mvg-photo-note"
+          style={{
+            margin: '10px 0 0',
+            padding: '9px 11px',
+            borderRadius: 8,
+            background: '#EEF2EF',
+            color: '#52635E',
+            fontSize: 12,
+            lineHeight: 1.5,
+          }}
+        >
+          Photograph shown without fabricated tape, arrows, or landmark overlays. Use the FoRTE reference
+          instructions below to identify the exact measurement point.
         </p>
       ) : null}
       <div className="mvg-credit">{sourceCredit}</div>
