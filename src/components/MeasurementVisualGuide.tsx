@@ -847,8 +847,8 @@ export function MeasurementVisualGuide({
             lineHeight: 1.5,
           }}
         >
-          Photograph shown without fabricated tape, arrows, or landmark overlays. Use the FoRTE reference
-          instructions below to identify the exact measurement point.
+          This real photograph provides visual context. Use the FoRTE reference drawing and the
+          measurement steps below to locate the exact point and direction for this parameter.
         </p>
       ) : null}
       <div className="mvg-credit">{sourceCredit}</div>
