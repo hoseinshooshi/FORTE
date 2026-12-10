@@ -734,6 +734,11 @@ export function MeasurementVisualGuide({
   unit,
 }: Props) {
   const [enlarged, setEnlarged] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [entry.visualMedia.photoPath]);
 
   useEffect(() => {
     if (!enlarged) return;
@@ -746,6 +751,70 @@ export function MeasurementVisualGuide({
 
   const vm = entry.visualMedia;
   const valText = getLiveDimensionText(entry, measurements, unit);
+  const hasRealPhoto = vm.kind === 'annotated-photo' && Boolean(vm.photoPath);
+
+  const renderVisual = (large = false) => {
+    if (!hasRealPhoto) {
+      return (
+        <AnnotatedPhotoOrDiagramSvg
+          entry={entry}
+          measurements={measurements}
+          computed={computed}
+          unit={unit}
+        />
+      );
+    }
+
+    if (imageFailed) {
+      return (
+        <div className="mvg-photo-fallback" role="img" aria-label={\`${entry.title} photo unavailable\`}>
+          <strong>Reference photo unavailable</strong>
+          <span>Use the written FoRTE landmark instructions for this measurement.</span>
+        </div>
+      );
+    }
+
+    return (
+      <img
+        className="mvg-real-photo"
+        src={vm.photoPath}
+        alt={\`${entry.title}: ${vm.caption}\`}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setImageFailed(true)}
+        style={{
+          display: 'block',
+          width: '100%',
+          maxHeight: large ? '68vh' : 340,
+          height: 'auto',
+          objectFit: 'contain',
+          objectPosition: 'center',
+          borderRadius: 10,
+          background: '#F7F8F6',
+        }}
+      />
+    );
+  };
+
+  const sourceCredit = (
+    <>
+      {vm.sourceUrl ? (
+        <>
+          <span>Source: </span>
+          <a href={vm.sourceUrl} target="_blank" rel="noreferrer">
+            {vm.sourceName}
+          </a>
+          {vm.author ? <span> · {vm.author}</span> : null}
+          <span> · {vm.license}</span>
+        </>
+      ) : (
+        <span>
+          Source: {vm.sourceName} · {vm.license}
+        </span>
+      )}
+    </>
+  );
 
   return (
     <div className="mvg-wrap">
@@ -753,15 +822,10 @@ export function MeasurementVisualGuide({
         <button
           type="button"
           className="mvg-canvas-btn"
-          aria-label={`Enlarge ${entry.title} visual guide`}
+          aria-label={\`Enlarge ${entry.title} visual guide\`}
           onClick={() => setEnlarged(true)}
         >
-          <AnnotatedPhotoOrDiagramSvg
-            entry={entry}
-            measurements={measurements}
-            computed={computed}
-            unit={unit}
-          />
+          {renderVisual(false)}
           <span className="mvg-zoom-chip">
             <Maximize2 size={13} aria-hidden="true" />
             <span>Enlarge</span>
@@ -770,22 +834,13 @@ export function MeasurementVisualGuide({
       </div>
 
       <p className="mvg-caption">{vm.caption}</p>
-      <div className="mvg-credit">
-        {vm.sourceUrl ? (
-          <>
-            <span>Source: </span>
-            <a href={vm.sourceUrl} target="_blank" rel="noreferrer">
-              {vm.sourceName}
-            </a>
-            {vm.author ? <span> · {vm.author}</span> : null}
-            <span> · {vm.license}</span>
-          </>
-        ) : (
-          <span>
-            Source: {vm.sourceName} · {vm.license}
-          </span>
-        )}
-      </div>
+      {hasRealPhoto ? (
+        <p className="mvg-photo-note">
+          Real reference photograph · No artificial measuring tape or landmark overlay.
+          Follow the FoRTE reference drawing and the written steps for the exact measurement point.
+        </p>
+      ) : null}
+      <div className="mvg-credit">{sourceCredit}</div>
 
       {enlarged && (
         <div
@@ -823,33 +878,11 @@ export function MeasurementVisualGuide({
               </button>
             </div>
 
-            <div className="mvg-modal-stage">
-              <AnnotatedPhotoOrDiagramSvg
-                entry={entry}
-                measurements={measurements}
-                computed={computed}
-                unit={unit}
-              />
-            </div>
+            <div className="mvg-modal-stage">{renderVisual(true)}</div>
 
             <div className="mvg-modal-footer">
               <p className="mvg-modal-cap">{vm.caption}</p>
-              <p className="mvg-credit">
-                {vm.sourceUrl ? (
-                  <>
-                    <span>Source: </span>
-                    <a href={vm.sourceUrl} target="_blank" rel="noreferrer">
-                      {vm.sourceName}
-                    </a>
-                    {vm.author ? <span> · Author: {vm.author}</span> : null}
-                    <span> · License: {vm.license}</span>
-                  </>
-                ) : (
-                  <span>
-                    Source: {vm.sourceName} · {vm.license}
-                  </span>
-                )}
-              </p>
+              <p className="mvg-credit">{sourceCredit}</p>
             </div>
           </div>
         </div>
