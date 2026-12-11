@@ -177,13 +177,6 @@ function buildHandSilhouette(
   });
 
   const lastFinger = fingers[fingers.length - 1];
-  const lastRight = offsetPoint(
-    lastFinger.base,
-    across,
-    lastFinger.width * 0.5,
-    distal,
-    3
-  );
   const radialSign = -sideDirection;
 
   // Continue around the ulnar palm, wrist and forearm.
@@ -303,16 +296,6 @@ export function TechnicalPattern2D({
   const dir = side === 'left' ? -1 : 1;
   const { m2, m5, yWrist, yForearmEnd } = landmarks;
 
-  const handSilhouette = buildHandSilhouette(
-    m2,
-    m5,
-    yWrist,
-    yForearmEnd,
-    wristW,
-    forearmW,
-    dir
-  );
-
   // Determine zoom focal point based on active measurement landmark & dimension label
   const focusCenter = (): Point2D => {
     const cx0 = fullVbX + fullVbW * 0.5;
@@ -393,6 +376,16 @@ export function TechnicalPattern2D({
 
   const wristW = Math.abs(landmarks.wristCoreRightX - landmarks.wristCoreLeftX) * 0.5;
   const forearmW = Math.abs(landmarks.forearmCoreRightX - landmarks.forearmCoreLeftX) * 0.5;
+
+  const handSilhouette = buildHandSilhouette(
+    m2,
+    m5,
+    yWrist,
+    yForearmEnd,
+    wristW,
+    forearmW,
+    dir
+  );
 
   const dxM = m5.x - m2.x;
   const dyM = m5.y - m2.y;
