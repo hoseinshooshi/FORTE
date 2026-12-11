@@ -21,6 +21,263 @@ function polylinePath(pts: Point2D[]): string {
   return 'M' + pts.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' L');
 }
 
+
+function offsetPoint(
+  p: Point2D,
+  u: Point2D,
+  uScale: number,
+  v: Point2D,
+  vScale: number
+): Point2D {
+  return {
+    x: p.x + u.x * uScale + v.x * vScale,
+    y: p.y + u.y * uScale + v.y * vScale,
+  };
+}
+
+function pointText(p: Point2D): string {
+  return p.x.toFixed(2) + ',' + p.y.toFixed(2);
+}
+
+/**
+ * Builds a light anatomical hand guide around the FoRTE metacarpal landmarks.
+ * The four fingers are proportioned from the M II–M V span; the thumb branches
+ * from the radial side. This is an instructional silhouette, not a patient scan.
+ */
+function buildHandSilhouette(
+  m2: Point2D,
+  m5: Point2D,
+  wristY: number,
+  forearmEndY: number,
+  wristHalfWidth: number,
+  forearmHalfWidth: number,
+  sideDirection: number
+): { outline: string; webLines: string[] } {
+  const dx = m5.x - m2.x;
+  const dy = m5.y - m2.y;
+  const span = Math.max(24, Math.hypot(dx, dy));
+  const across = { x: dx / span, y: dy / span };
+  // Distal points toward the fingertips (up the drawing), mirrored by hand side.
+  const distal = {
+    x: sideDirection * Math.abs(across.y),
+    y: -Math.abs(across.x),
+  };
+
+  const fractions = [0, 0.34, 0.67, 1];
+  const widthFactors = [0.18, 0.205, 0.19, 0.165];
+  const lengthFactors = [0.76, 0.96, 0.88, 0.68];
+  const fingers = fractions.map((fraction, index) => {
+    const base = {
+      x: m2.x + dx * fraction,
+      y: m2.y + dy * fraction,
+    };
+    return {
+      base,
+      width: span * widthFactors[index],
+      length: span * lengthFactors[index],
+    };
+  });
+
+  const webLines: string[] = [];
+  let outline = '';
+
+  fingers.forEach((finger, index) => {
+    const leftBase = offsetPoint(finger.base, across, -finger.width * 0.5, distal, 3);
+    const leftTip = offsetPoint(
+      finger.base,
+      across,
+      -finger.width * 0.34,
+      distal,
+      finger.length
+    );
+    const rightTip = offsetPoint(
+      finger.base,
+      across,
+      finger.width * 0.34,
+      distal,
+      finger.length * 0.985
+    );
+    const rightBase = offsetPoint(finger.base, across, finger.width * 0.5, distal, 3);
+
+    const leftControl1 = offsetPoint(
+      finger.base,
+      across,
+      -finger.width * 0.58,
+      distal,
+      finger.length * 0.43
+    );
+    const leftControl2 = offsetPoint(leftTip, across, -finger.width * 0.08, distal, -finger.width * 0.2);
+    const tipControl = offsetPoint(
+      finger.base,
+      across,
+      0,
+      distal,
+      finger.length + finger.width * 0.32
+    );
+    const rightControl1 = offsetPoint(rightTip, across, finger.width * 0.08, distal, -finger.width * 0.2);
+    const rightControl2 = offsetPoint(
+      finger.base,
+      across,
+      finger.width * 0.58,
+      distal,
+      finger.length * 0.43
+    );
+
+    if (index === 0) outline = 'M' + pointText(leftBase);
+    outline +=
+      ' C' +
+      pointText(leftControl1) +
+      ' ' +
+      pointText(leftControl2) +
+      ' ' +
+      pointText(leftTip) +
+      ' Q' +
+      pointText(tipControl) +
+      ' ' +
+      pointText(rightTip) +
+      ' C' +
+      pointText(rightControl1) +
+      ' ' +
+      pointText(rightControl2) +
+      ' ' +
+      pointText(rightBase);
+
+    if (index < fingers.length - 1) {
+      const next = fingers[index + 1];
+      const nextLeftBase = offsetPoint(
+        next.base,
+        across,
+        -next.width * 0.5,
+        distal,
+        3
+      );
+      const valley = {
+        x: (rightBase.x + nextLeftBase.x) * 0.5 - distal.x * 5,
+        y: (rightBase.y + nextLeftBase.y) * 0.5 - distal.y * 5,
+      };
+      outline += ' Q' + pointText(valley) + ' ' + pointText(nextLeftBase);
+
+      const webEnd = {
+        x: valley.x - distal.x * 13,
+        y: valley.y - distal.y * 13,
+      };
+      const webControl = {
+        x: valley.x - distal.x * 7 + across.x * 1.5,
+        y: valley.y - distal.y * 7 + across.y * 1.5,
+      };
+      webLines.push(
+        'M' +
+          pointText(valley) +
+          ' Q' +
+          pointText(webControl) +
+          ' ' +
+          pointText(webEnd)
+      );
+    }
+  });
+
+  const lastFinger = fingers[fingers.length - 1];
+  const lastRight = offsetPoint(
+    lastFinger.base,
+    across,
+    lastFinger.width * 0.5,
+    distal,
+    3
+  );
+  const radialSign = -sideDirection;
+
+  // Continue around the ulnar palm, wrist and forearm.
+  outline +=
+    ' C' +
+    pointText(offsetPoint(lastFinger.base, across, lastFinger.width * 0.72, distal, -8)) +
+    ' ' +
+    (sideDirection * (wristHalfWidth + 7)).toFixed(2) +
+    ',' +
+    (wristY - 20).toFixed(2) +
+    ' ' +
+    (sideDirection * wristHalfWidth).toFixed(2) +
+    ',' +
+    (wristY + 3).toFixed(2) +
+    ' L' +
+    (sideDirection * forearmHalfWidth).toFixed(2) +
+    ',' +
+    (forearmEndY + 8).toFixed(2) +
+    ' L' +
+    (radialSign * forearmHalfWidth).toFixed(2) +
+    ',' +
+    (forearmEndY + 8).toFixed(2) +
+    ' L' +
+    (radialSign * wristHalfWidth).toFixed(2) +
+    ',' +
+    (wristY + 3).toFixed(2);
+
+  // Natural, outward-pointing thumb on the radial side of the palm.
+  const thumbRoot = {
+    x: radialSign * (wristHalfWidth * 0.92),
+    y: wristY - 38,
+  };
+  const thumbTipOuter = {
+    x: radialSign * (wristHalfWidth + Math.max(22, span * 0.36)),
+    y: wristY - 61,
+  };
+  const thumbTipInner = {
+    x: radialSign * (wristHalfWidth + Math.max(10, span * 0.22)),
+    y: wristY - 35,
+  };
+  const indexBaseLeft = offsetPoint(
+    fingers[0].base,
+    across,
+    -fingers[0].width * 0.5,
+    distal,
+    3
+  );
+
+  outline +=
+    ' C' +
+    (radialSign * (wristHalfWidth + 2)).toFixed(2) +
+    ',' +
+    (wristY - 13).toFixed(2) +
+    ' ' +
+    pointText(thumbRoot) +
+    ' ' +
+    (radialSign * (wristHalfWidth + 8)).toFixed(2) +
+    ',' +
+    (wristY - 47).toFixed(2) +
+    ' C' +
+    (radialSign * (wristHalfWidth + 15)).toFixed(2) +
+    ',' +
+    (wristY - 62).toFixed(2) +
+    ' ' +
+    (radialSign * (wristHalfWidth + 30)).toFixed(2) +
+    ',' +
+    (wristY - 72).toFixed(2) +
+    ' ' +
+    pointText(thumbTipOuter) +
+    ' C' +
+    (radialSign * (wristHalfWidth + 8)).toFixed(2) +
+    ',' +
+    (wristY - 64).toFixed(2) +
+    ' ' +
+    (radialSign * (wristHalfWidth + 6)).toFixed(2) +
+    ',' +
+    (wristY - 51).toFixed(2) +
+    ' ' +
+    pointText(thumbTipInner) +
+    ' C' +
+    (radialSign * (wristHalfWidth + 4)).toFixed(2) +
+    ',' +
+    (wristY - 23).toFixed(2) +
+    ' ' +
+    (indexBaseLeft.x - radialSign * 2).toFixed(2) +
+    ',' +
+    (indexBaseLeft.y + 15).toFixed(2) +
+    ' ' +
+    pointText(indexBaseLeft) +
+    ' Z';
+
+  return { outline, webLines };
+}
+
 export function TechnicalPattern2D({
   state,
   computed,
@@ -45,6 +302,16 @@ export function TechnicalPattern2D({
 
   const dir = side === 'left' ? -1 : 1;
   const { m2, m5, yWrist, yForearmEnd } = landmarks;
+
+  const handSilhouette = buildHandSilhouette(
+    m2,
+    m5,
+    yWrist,
+    yForearmEnd,
+    wristW,
+    forearmW,
+    dir
+  );
 
   // Determine zoom focal point based on active measurement landmark & dimension label
   const focusCenter = (): Point2D => {
@@ -124,7 +391,6 @@ export function TechnicalPattern2D({
   const outlinePath = polygonToSvgPath(outline);
   const tPath = polygonToSvgPath(tEllipse.polygon);
 
-  const thumbSign = -dir;
   const wristW = Math.abs(landmarks.wristCoreRightX - landmarks.wristCoreLeftX) * 0.5;
   const forearmW = Math.abs(landmarks.forearmCoreRightX - landmarks.forearmCoreLeftX) * 0.5;
 
@@ -273,42 +539,32 @@ export function TechnicalPattern2D({
             </text>
           ))}
 
-        {/* Anatomical hand + forearm silhouette in Measurement view */}
+        {/* Anatomical hand + forearm guide: rounded finger pads, natural web spaces and a distinct thumb */}
         {isMeasure && (
           <g
-            fill="none"
-            stroke="#9BA8A3"
+            fill="rgba(155,168,163,0.035)"
+            stroke="#899792"
             strokeWidth="0.9"
-            strokeDasharray="3 2.5"
-            opacity="0.7"
+            strokeDasharray="3.1 2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity="0.78"
           >
             <path
-              d={`M${-forearmW},${yForearmEnd + 8} L${-wristW},${yWrist} C${
-                -wristW - 8 * dir
-              },${yWrist - 26} ${thumbSign * (wristW + 34)},${
-                yWrist - 44
-              } ${thumbSign * (wristW + 24)},${yWrist - 62} C${
-                thumbSign * (wristW + 14)
-              },${yWrist - 56} ${m2.x - 10 * dir},${m2.y - 4} ${m2.x - 4 * dir},${
-                m2.y - 36
-              } C${m2.x - 4 * dir},${m2.y - 48} ${m2.x + 8 * dir},${
-                m2.y - 48
-              } ${m2.x + 9 * dir},${m2.y - 12} L${m2.x + 14 * dir},${
-                m2.y - 44
-              } C${m2.x + 15 * dir},${m2.y - 56} ${m2.x + 28 * dir},${
-                m2.y - 56
-              } ${m2.x + 29 * dir},${m2.y - 12} L${m5.x - 14 * dir},${
-                m5.y - 40
-              } C${m5.x - 13 * dir},${m5.y - 52} ${m5.x - 2 * dir},${
-                m5.y - 52
-              } ${m5.x - 1 * dir},${m5.y - 10} L${m5.x + 2 * dir},${
-                m5.y - 28
-              } C${m5.x + 3 * dir},${m5.y - 38} ${m5.x + 12 * dir},${
-                m5.y - 38
-              } ${m5.x + 11 * dir},${m5.y + 4} L${wristW},${yWrist} L${forearmW},${
-                yForearmEnd + 8
-              }`}
+              d={handSilhouette.outline}
+              fillRule="nonzero"
             />
+            {handSilhouette.webLines.map((web, index) => (
+              <path
+                key={'finger-web-' + index}
+                d={web}
+                fill="none"
+                stroke="#A3AEAA"
+                strokeWidth="0.7"
+                strokeDasharray="1.8 2.2"
+                opacity="0.62"
+              />
+            ))}
           </g>
         )}
 
