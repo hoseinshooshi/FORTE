@@ -293,8 +293,8 @@ export function ProjectInfoModal({ open, onClose }: ProjectInfoModalProps) {
               <span>github.com/hoseinshooshi/FORTE</span>
             </div>
             <div className="project-source-actions">
-              <a className="project-source-link secondary" href="https://github.com/hoseinshooshi/FORTE_PROJECT/tree/main/src" target="_blank" rel="noreferrer"><Code2 size={15} /> مشاهده فایل‌های کد <ExternalLink size={12} /></a>
-              <a className="project-source-link" href="https://github.com/hoseinshooshi/FORTE_PROJECT" target="_blank" rel="noreferrer"><GitBranch size={15} /> مخزن پروژه <ExternalLink size={12} /></a>
+              <a className="project-source-link secondary" href="https://github.com/hoseinshooshi/FORTE/tree/main/src" target="_blank" rel="noreferrer"><Code2 size={15} /> مشاهده فایل‌های کد <ExternalLink size={12} /></a>
+              <a className="project-source-link" href="https://github.com/hoseinshooshi/FORTE" target="_blank" rel="noreferrer"><GitBranch size={15} /> مخزن پروژه <ExternalLink size={12} /></a>
             </div>
           </footer>
         </section>
