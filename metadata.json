@@ -1,0 +1,6 @@
+{
+  "name": "FoRTE",
+  "description": "Hand Orthosis CAD — parametric 2D and 3D design workspace for personalized hand orthoses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
